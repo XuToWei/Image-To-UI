@@ -1,7 +1,6 @@
 using System;
 using System.IO;
 using System.Linq;
-using AgentBridge;
 using ImageToUI.Editor;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
@@ -9,6 +8,9 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using UnityEngine.UIElements;
+using Button = UnityEngine.UI.Button;
+using Image = UnityEngine.UI.Image;
 using Object = UnityEngine.Object;
 
 namespace ImageToUI.Tests
@@ -70,7 +72,7 @@ namespace ImageToUI.Tests
             return new JObject { ["structurePath"] = path, ["assetsPath"] = m_Temporary, ["prefabPath"] = m_Output + "/" + name + ".prefab" };
         }
 
-        private static JObject Run(JObject parameters) => JObject.FromObject(new BuildUiPrefabHandler().ExecuteAsync(parameters).GetAwaiter().GetResult());
+        private static JObject Run(JObject parameters) => JObject.FromObject(UiPrefabBuilder.Build(parameters));
         private static Image OwnImage(Transform node) => node.GetComponent<Image>();
         private static Text OwnText(Transform node) => node.GetComponent<Text>();
 
@@ -206,13 +208,32 @@ namespace ImageToUI.Tests
         }
 
         [Test]
-        public void HandlerIsDiscoveredAsAnEditorOnlyExportCommand()
+        public void GeneratorWindowBuildsPrefabFromItsFields()
         {
-            CommandRegistry.Rebuild();
-            var item = CommandRegistry.GetAll().Single(c => c.Command == "build_ui_prefab");
-            Assert.IsFalse(item.BatchAllowed);
-            CollectionAssert.AreEquivalent(new[] { "structurePath", "assetsPath", "prefabPath" }, ((JArray)item.ParamsSchema["required"]).Values<string>().ToArray());
-            Assert.IsNull(item.ParamsSchema["properties"]["useDeviceSafeArea"]);
+            var image = Element("art", "image", 10, 12, 60, 30);
+            image["asset"] = "icon.png";
+            var parameters = Parameters(Document(image));
+            Assert.IsTrue(EditorApplication.ExecuteMenuItem("Tools/Image to UI/Generate Prefab"));
+            var window = EditorWindow.GetWindow<UiPrefabGeneratorWindow>();
+            try
+            {
+                var form = window.rootVisualElement;
+                form.Q<TextField>("structurePath").value = (string)parameters["structurePath"];
+                form.Q<TextField>("assetsPath").value = (string)parameters["assetsPath"];
+                var path = (string)parameters["prefabPath"];
+                form.Q<TextField>("prefabPath").value = path;
+                Assert.IsFalse(form.Q<UnityEngine.UIElements.Toggle>("overwrite").value);
+                var generate = form.Q<UnityEngine.UIElements.Button>("generate");
+                using (var click = NavigationSubmitEvent.GetPooled())
+                {
+                    click.target = generate;
+                    generate.SendEvent(click);
+                }
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                Assert.NotNull(prefab);
+                Assert.NotNull(prefab.transform.Find("root/art").GetComponent<Image>().sprite);
+            }
+            finally { window.Close(); }
         }
 
         [Test]
@@ -575,7 +596,7 @@ namespace ImageToUI.Tests
         {
             var image = Element("image", "image", 0, 0, 12, 8); image["asset"] = "icon.png";
             image["state"] = new JObject { ["current"] = "normal", ["variants"] = new JObject { ["normal"] = new JObject(), ["selected"] = new JObject { ["."] = new JObject { ["asset"] = "missing.png" } } } };
-            Assert.Throws<CommandException>(() => Run(Parameters(Document(image))));
+            Assert.Throws<ArgumentException>(() => Run(Parameters(Document(image))));
             Assert.IsFalse(AssetDatabase.IsValidFolder(m_Output));
         }
 
@@ -602,7 +623,7 @@ namespace ImageToUI.Tests
             File.Copy(Path.Combine(m_Temporary,"icon.png"),Path.Combine(second,"right/icon.png"));
             var a = Element("a","image",0,0,40,30); a["asset"] = "icon.png";
             var parameters = Parameters(Document(a)); parameters["assetsPath"] = new JArray(first,second);
-            StringAssert.Contains("ambiguous",Assert.Throws<CommandException>(() => Run(parameters)).Message);
+            StringAssert.Contains("ambiguous", Assert.Throws<ArgumentException>(() => Run(parameters)).Message);
             Assert.IsFalse(AssetDatabase.IsValidFolder(m_Output));
             a["asset"] = "left/icon.png"; var b = (JObject)a.DeepClone(); b["name"] = "b"; b["asset"] = "right/icon.png";
             parameters = Parameters(Document(a,b)); parameters["assetsPath"] = new JArray(first,second);
@@ -616,8 +637,8 @@ namespace ImageToUI.Tests
             foreach(var root in new[]{first,second}) { Directory.CreateDirectory(Path.Combine(root,"icons")); File.Copy(Path.Combine(m_Temporary,"icon.png"),Path.Combine(root,"icons/icon.png")); }
             var image = Element("image","image",0,0,40,30); image["asset"] = "icons/icon.png";
             var parameters = Parameters(Document(image)); parameters["assetsPath"] = new JArray(first,second);
-            var error = Assert.Throws<CommandException>(() => Run(parameters));
-            Assert.AreEqual("UI_INVALID_STRUCTURE",error.Code); StringAssert.Contains("ambiguous",error.Message);
+            var error = Assert.Throws<ArgumentException>(() => Run(parameters));
+            StringAssert.Contains("ambiguous", error.Message);
             Assert.IsFalse(AssetDatabase.IsValidFolder(m_Output));
         }
 
@@ -628,7 +649,7 @@ namespace ImageToUI.Tests
             foreach(var roots in new JToken[]{new JArray(),new JArray(7),new JArray(m_Temporary,7),new JArray(m_Temporary,""),new JArray(m_Temporary,Path.Combine(m_Temporary,"missing")),JValue.CreateNull()})
             {
                 var parameters = Parameters(Document(image)); parameters["assetsPath"] = roots;
-                Assert.AreEqual("UI_INVALID_STRUCTURE",Assert.Throws<CommandException>(() => Run(parameters)).Code);
+                Assert.Throws<ArgumentException>(() => Run(parameters));
                 Assert.IsFalse(AssetDatabase.IsValidFolder(m_Output));
             }
         }
@@ -768,7 +789,7 @@ namespace ImageToUI.Tests
             var extraImage = Element("extra","image",60,0,60,40); extraImage["asset"] = "extra.png";
             var label = Element("label","text",0,40,100,30); label["text"] = "Fail"; label["fontFamily"] = externalFont;
             parameters = Parameters(Document(image,extraImage,label)); parameters["overwrite"] = true;
-            Assert.Throws<CommandException>(() => Run(parameters));
+            Assert.Throws<ArgumentException>(() => Run(parameters));
             CollectionAssert.AreEqual(before,File.ReadAllBytes(path));
             CollectionAssert.AreEqual(files,Directory.GetFiles(m_Output,"*",SearchOption.AllDirectories).OrderBy(p => p).ToArray());
             Assert.AreEqual("user-owned",File.ReadAllText(blocker));
@@ -779,7 +800,7 @@ namespace ImageToUI.Tests
         {
             var item = Element("item", "rect", 0, 0, 20, 20); item["color"] = "#FFFFFF";
             var parameters = Parameters(Document(item)); var first = Run(parameters);
-            Assert.AreEqual("UI_PREFAB_EXISTS", Assert.Throws<CommandException>(() => Run(parameters)).Code);
+            StringAssert.Contains("Prefab exists", Assert.Throws<IOException>(() => Run(parameters)).Message);
             parameters["overwrite"] = true; var second = Run(parameters);
             Assert.AreEqual((string)first["guid"], (string)second["guid"]);
             Assert.IsTrue((bool)second["overwritten"]);
@@ -790,16 +811,16 @@ namespace ImageToUI.Tests
         {
             var item = Element("item", "rect", 0, 0, 20, 20); item["color"] = "#FFFFFF";
             var parameters = Parameters(Document(item)); parameters["prefabPath"] = "Assets/../Outside.prefab";
-            Assert.Throws<CommandException>(() => Run(parameters));
+            Assert.Throws<ArgumentException>(() => Run(parameters));
             parameters = Parameters(Document(item)); parameters["useDeviceSafeArea"] = true;
-            Assert.Throws<CommandException>(() => Run(parameters));
+            Assert.Throws<ArgumentException>(() => Run(parameters));
             Assert.IsFalse(AssetDatabase.IsValidFolder(m_Output));
         }
 
         [Test]
         public void RepositoryEmberfallFixtureBuildsWithoutExporterDependencies()
         {
-            var package = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(BuildUiPrefabHandler).Assembly);
+            var package = UnityEditor.PackageManager.PackageInfo.FindForAssembly(typeof(UiPrefabBuilder).Assembly);
             var repository = Directory.GetParent(package.resolvedPath).FullName;
             var structure = Path.Combine(repository, "test/output/ui_structure.json");
             if (!File.Exists(structure)) Assert.Ignore("The full repository fixture is not installed with this package.");

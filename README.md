@@ -1,10 +1,9 @@
 # Image to UI
 
-[中文说明](README.zh-CN.md) · [Complete workflow](#complete-workflow) · [Unity command reference](Unity/README.md)
+[中文说明](README.zh-CN.md) · [Complete workflow](#complete-workflow) · [Unity editor tool](Unity/README.md)
 
 Use Codex to turn a UI design and sliced assets into reviewed `ui_structure.json`,
-then assemble a Unity UGUI Prefab through UnityAgentBridge. Analysis, validation,
-and export run as one continuous task.
+then open **Tools > Image to UI > Generate Prefab** in Unity to assemble a native UGUI Prefab.
 
 The Prefab uses native UGUI components and generated assets. All declared states
 are preserved as visibility branches, with only the current state active.
@@ -12,20 +11,19 @@ Developers own application control; no custom runtime scripts are generated.
 
 ## Complete workflow
 
-Give Codex the complete task: analyze the design, generate and review the
-structure, then use UnityAgentBridge to assemble a Prefab. Finish by inspecting
-the Unity result and wiring application behavior.
+Codex analyzes the design and reviews the structure. Use the Unity editor tool
+to generate the Prefab, inspect the result, and wire application behavior.
 
 ```mermaid
 flowchart LR
     A["Design, sprites, fonts"] --> B["Codex: measure and author UI JSON"]
     B --> C["Render, review, finalize"]
-    C --> D["UnityAgentBridge: build_ui_prefab"]
+    C --> D["Unity Editor: Generate Prefab"]
     D --> E["UGUI Prefab and assets"]
     E --> F["Unity inspection and application wiring"]
 ```
 
-### 1. Prepare the environment and install the Unity packages
+### 1. Prepare the environment and install the Unity package
 
 Prepare Git, Python 3.10+, and a target Unity 2022.3+ project. Clone the
 repository into your preferred working directory:
@@ -35,7 +33,7 @@ git clone https://github.com/XuToWei/Image-To-UI.git
 ```
 
 Codex reads the skill, scripts, and examples from this checkout.
-Install the Unity packages from GitHub as below.
+Install the Unity package from GitHub as below.
 
 The analysis scripts need Pillow and NumPy:
 
@@ -46,29 +44,19 @@ python -m pip install pillow numpy
 On Windows, `py` can replace `python`.
 
 Ensure Git is available to Unity. In the target project's Package Manager,
-use **Add package from git URL**, in order:
-
-1. `https://github.com/XuToWei/UnityAgentBridge.git?path=Unity`
-2. `https://github.com/XuToWei/Image-To-UI.git?path=Unity`
-
-Both packages place `package.json` in the `Unity/` subdirectory, so the UPM
-URLs need `?path=Unity`. If Bridge is already installed, add only the second
-package. Alternatively,
-merge these entries into the project's `Packages/manifest.json`, retaining
-its other dependencies:
+use **Add package from git URL** with `https://github.com/XuToWei/Image-To-UI.git?path=Unity`.
+For a local checkout, use **Add package from disk** and select `Unity/package.json`.
+Alternatively, merge the following entry into `Packages/manifest.json`.
 
 ```json
 {
   "dependencies": {
-    "me.xw.unityagentbridge": "https://github.com/XuToWei/UnityAgentBridge.git?path=Unity",
     "me.xw.imagetoui": "https://github.com/XuToWei/Image-To-UI.git?path=Unity"
   }
 }
 ```
 
-Wait for compilation with no Console errors. Stay in Edit Mode, open
-**Window > Agent Bridge**, enable the host, and ensure `build_ui_prefab`
-is enabled in the `Prefab` group. Keep the target project open.
+After compilation, the generator is available under **Tools > Image to UI > Generate Prefab**.
 
 ### 2. Identify this run's inputs and outputs
 
@@ -96,24 +84,18 @@ Use a native-resolution PNG/JPG design and preserve sprite-relative paths.
 Optional Unity `.png.meta` borders and TTF/OTF fonts help preserve the intended
 appearance in the exported Prefab.
 
-### 3. Give Codex the complete task
+### 3. Give Codex the analysis task
 
-After installing the packages, copy this request and fill in the Unity project
-path. Codex runs the subsequent analysis, validation, and export stages; the
-commands below explain the process and help with troubleshooting.
+Use this request to prepare the inputs for the Unity editor tool.
 
 ```text
-Use this repository's image-to-ui/SKILL.md to complete the workflow
-from the design image to a Unity Prefab.
+Use this repository's image-to-ui/SKILL.md to prepare the UI structure for Unity.
 
 Design: test/source/design/emberfall-ui-mockup.png
 Sprite root: test/source/sprites
 Fresh analysis output: test/output-local
 Target Unity project: <absolute Unity project path>
 Prefab output: Assets/Generated/EmberfallMainUI.prefab
-
-Read the installed UnityAgentBridge AGENT.md and discover build_ui_prefab
-with list_commands before starting the reconstruction.
 
 Run prepare, measure the design, and author ui_structure.json.
 Represent hierarchy, anchors/responsive constraints, states, progress bars,
@@ -122,17 +104,8 @@ Use measure, target, and component preview where needed.
 Complete element and applicable component reviews, run finalize, and verify
 that this run's completion_report.json has complete: true.
 
-Then call build_ui_prefab through UnityAgentBridge using the new
-ui_structure.json from this run and the sprite root above.
-Assemble native UGUI objects and resources. Generate all declared states as
-visibility branches, with only the current state initially active.
-Leave application control to developers and add no custom runtime scripts.
-If the destination already exists, preserve it and report the conflict unless
-I have explicitly requested overwrite.
-
-Confirm that the Prefab loads in Unity, inspect resource references and state
-branches, and report the JSON, comparison, Prefab, and resource directory paths,
-including warnings, approximations, and verification results.
+Report the reviewed JSON and sprite folder paths for the Generate Prefab window,
+along with the comparison, warnings, and approximations.
 ```
 
 ### 4. Codex measures the design and authors JSON
@@ -177,32 +150,14 @@ python -B image-to-ui/scripts/workflow.py finalize --output test/output-local
 analysis stage. Continue with the Unity export; that flag does not certify
 that a Unity asset has been generated or inspected.
 
-### 6. Codex generates the Prefab through Bridge
+### 6. Generate the Prefab in the Unity Editor
 
-Call `build_ui_prefab` using the installed command schema. Its input is the
-JSON just generated and reviewed in this run. Codex replaces `<repo>` with
-the absolute repository path before calling Unity:
-
-```json
-{
-  "command": "build_ui_prefab",
-  "params": {
-    "structurePath": "<repo>/test/output-local/ui_structure.json",
-    "assetsPath": "<repo>/test/source/sprites",
-    "prefabPath": "Assets/Generated/EmberfallMainUI.prefab"
-  }
-}
-```
-
-This is the command/params portion. Codex follows the installed Bridge's
-`AGENT.md` for the envelope version, fresh id, publication, and response ack.
-Use explicit `overwrite: true` when replacing an existing asset; use `fontMap`
-for differing font paths. See the [Unity command reference](Unity/README.md#生成-prefab).
-
-`assetsPath` also accepts multiple directories, such as
-`["Assets/UI/Common", "Assets/UI/Feature"]`; the existing string form remains
-valid. Ambiguous filenames/relative paths are rejected instead of silently
-choosing the first directory.
+1. In Edit Mode, open **Tools > Image to UI > Generate Prefab**.
+2. Browse to this run's `test/output-local/ui_structure.json` in **Structure JSON**.
+   To try the checked-in example, choose `test/output/ui_structure.json` instead.
+3. Under **Sprite folders**, add `test/source/sprites` from the repository. Add further roots one per line if needed.
+4. Set **Output prefab** to `Assets/Generated/EmberfallMainUI.prefab` and click **Generate Prefab**.
+   Enable **Overwrite existing prefab** only when replacing an existing asset. See the [Unity editor tool guide](Unity/README.md#生成-prefab).
 
 Unity assembles native UGUI objects and references existing project sprites and
 fonts directly. Only external imports and necessary derived assets use the
@@ -210,16 +165,15 @@ stable, reusable `<PrefabName>_Resources` directory before saving the Prefab. De
 `States/<state>/Content` branches; only the current state starts active.
 No custom runtime scripts are added.
 
-Codex reads the returned `prefabPath`, `guid`, `resourceFolder`,
-`stateObjects`, and `warnings`, confirms the asset loads, and reports any
-remaining issues.
+The window selects the saved asset in the Project window and shows import warnings.
+Expand **Build report** for the GUID, resource folder, and state object paths.
 
 ### 7. Inspect and use the Prefab in Unity
 
 Open the generated asset in the Project window. Inspect layout, text, images,
 and clipping at the design resolution and intended Game View sizes. Unity
 font metrics can differ from Python previews. For corrections, update JSON
-and repeat `check → review → finalize → build_ui_prefab`.
+and repeat `check → review → finalize → Generate Prefab`.
 
 Drag the Prefab into the scene. It includes Canvas, CanvasScaler, and
 GraphicRaycaster and is normally used as a scene root. Keep the returned
@@ -254,8 +208,8 @@ mapping, and troubleshooting remain in the [Unity exporter reference](Unity/READ
 | `measurements/` | Optional local design crops, pixel rulers, and crop/zoom mappings. |
 | `assets/` and `design_grid.*` | Asset inventories, contact sheets, and grid measurements. |
 | Target `.prefab` inside the Unity project | The final editable UGUI Prefab. |
-| Bridge result: `resourceFolder` / `resourceUsage` | Optional generated-resource folder (null for direct references only) and reference/copy/reuse counts. |
-| Bridge result: `stateObjects` / `warnings` | Actual state hierarchy paths, initial visibility, and import warnings. |
+| Build report `resourceFolder` / `resourceUsage` | Optional generated-resource folder (null for direct references only) and reference/copy/reuse counts. |
+| Build report `stateObjects` / `warnings` | Actual state hierarchy paths, initial visibility, and import warnings. |
 
 The checked-in `test/output` is a compact example: structure JSON, comparison,
 reconstruction, state/resolution overview images, and `component_review.md`.

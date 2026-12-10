@@ -2,10 +2,12 @@
   "name": "me.xw.imagetoui",
   "version": "0.1.0",
   "displayName": "Image to UI",
-  "description": "Build UGUI prefabs from ui_structure.json through Unity Agent Bridge.",
+  "description": "Generate native uGUI prefabs from ui_structure.json and sliced images in the Unity Editor.",
   "unity": "2022.3",
   "dependencies": {
     "com.unity.ugui": "1.0.0",
+    "com.unity.modules.uielements": "1.0.0",
+    "com.unity.modules.imageconversion": "1.0.0",
     "com.unity.nuget.newtonsoft-json": "3.2.1"
   }
 }

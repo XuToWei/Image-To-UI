@@ -1,142 +1,45 @@
-# Unity 导入器参考
+# Unity Prefab 生成工具
 
-这是一个仅包含 Editor 代码的 Unity UPM 包。安装后，UnityAgentBridge 自动发现
-`build_ui_prefab`，把 `ui_structure.json` 与切图组装成使用标准 UGUI 组件的 Prefab。
+在 Unity 编辑器中选择 `ui_structure.json` 和切图目录，即可生成可编辑的原生 UGUI Prefab。每个已声明的状态都会生成一个 GameObject 分组，默认激活当前状态。按钮事件、状态切换和业务逻辑由项目接入。
 
-**生成物没有自定义运行时脚本、运行时 JSON 解析器或导入器资源表依赖。**
-显隐状态会成为实际的 GameObject 分组，默认只激活当前状态。业务控制由开发者实现。
-
-支持 Unity 2022.3+，已在 Unity 6 `6000.3.18f1` 运行编辑器测试。
-
-从效果图开始，请按[Codex → Unity 完整运行流程](../README.zh-CN.md#完整运行流程)
-连续完成分析、复核和导入。本页补充 Unity 安装细节、命令参数和组件说明，
-无需另开一项任务。
-
-参考：[安装](#安装) · [生成 Prefab](#生成-prefab) ·
-[在场景中使用](#在场景中使用) · [常见问题](#常见问题)。
-
-## 准备输入
-
-完整流程中的 Codex 会先在 `test/output-local` 生成并复核 `ui_structure.json`，
-再把这份 JSON 和原切图根目录交给本命令。本页示例沿用同一组路径，
-实际使用时替换为本次任务的输入和输出。
-
-如果只想试用已有结构，可以将 `structurePath` 换为仓库案例
-`test/output/ui_structure.json`；已有 JSON 时，Unity 导入器本身无需调用 Python。
+支持 Unity 2022.3+。从设计图开始的测量、校验与复核流程见[仓库中文说明](../README.zh-CN.md#完整运行流程)。已有结构文件时可直接生成 Prefab。
 
 ## 安装
 
-通过 GitHub 安装，确保本机已安装 Git 且 Unity 能调用它。
-本仓库地址为 `https://github.com/XuToWei/Image-To-UI.git`，Unity 包位于
-`Unity/` 子目录，因此 Package Manager 使用的完整地址为：
+在目标工程的 Package Manager 中选择 **Add package from disk**，打开本仓库的 `Unity/package.json`。也可以使用 **Add package from git URL** 安装：
 
 ```text
 https://github.com/XuToWei/Image-To-UI.git?path=Unity
 ```
 
-### Package Manager 安装
-
-1. 打开目标 Unity 工程的 Package Manager，选择 **Add package from git URL**。
-2. 输入 `https://github.com/XuToWei/UnityAgentBridge.git?path=Unity`，等待依赖解析与编译。
-   已安装 Bridge 时跳过这一步。
-3. 再添加 `https://github.com/XuToWei/Image-To-UI.git?path=Unity`。
-4. 等待编译结束，确认 Console 无编译错误。uGUI 和 Newtonsoft.Json 由包依赖解析。
-
-### manifest 安装
-
-也可在目标工程 `Packages/manifest.json` 的 `dependencies` 中加入这两项。
-下面展示文件结构，请保留工程已有的其他依赖：
-
-```json
-{
-  "dependencies": {
-    "me.xw.unityagentbridge": "https://github.com/XuToWei/UnityAgentBridge.git?path=Unity",
-    "me.xw.imagetoui": "https://github.com/XuToWei/Image-To-UI.git?path=Unity"
-  }
-}
-```
-
-### 启用 Bridge 并检查安装
-
-保持在 Edit Mode，打开 **Window > Agent Bridge**，启用 Bridge 宿主。
-确认命令管理器的 `Prefab` 分组包含 `build_ui_prefab`，且该命令未被禁用。
-Agent 首次使用时执行 `list_commands`，以返回结果确认命令和参数 schema。
-
-Prefab 只依赖标准 UGUI 和生成目录中的素材；生成后即使卸载本导入器，也不会出现
-本包的 Missing Script。项目仍需保留 uGUI。
+Package Manager 会安装所需的 uGUI 和 Newtonsoft.Json 等依赖。等待编译完成，在 Edit Mode 中打开 **Tools > Image to UI > Generate Prefab**。
 
 ## 生成 Prefab
 
-这是[完整运行流程](../README.zh-CN.md#完整运行流程)的第 6 步。
-Codex 完成本次 JSON 的分析与复核后，直接继续发出下面的 command/params。
-`<repo>` 在调用前替换为仓库的绝对路径：
+用仓库自带的 Emberfall 示例可以直接试用这个窗口。
 
-```json
-{
-  "command": "build_ui_prefab",
-  "params": {
-    "structurePath": "<repo>/test/output-local/ui_structure.json",
-    "assetsPath": "<repo>/test/source/sprites",
-    "prefabPath": "Assets/Generated/EmberfallMainUI.prefab"
-  }
-}
-```
+1. 在 **Structure JSON** 点击 **Browse…**，从仓库选择 `test/output/ui_structure.json`。如果刚完成一次分析，选择本次输出目录中的 JSON。
+2. 在 **Sprite folders (one per line)** 点击 **Add folder…**，从仓库选择 `test/source/sprites`。可多次添加目录，也可以每行输入一个目录。
+3. 在 **Output prefab** 填写 `Assets/Generated/EmberfallMainUI.prefab`，或点击 **Browse…** 在目标工程的 `Assets/` 下选择 `.prefab` 路径。生成时会创建缺失的父目录。
+4. 点击 **Generate Prefab**。成功后会在 Project 窗口选中 Prefab。展开 **Build report** 可复制完整报告，包括资源目录、元素数量、`stateObjects` 和警告。
 
-实际文件 IPC 按已安装 Bridge 的 `AGENT.md` 添加版本和全新 id，并遵守命令发现、
-单请求、原子发布和响应 ack 规则。命令在 Edit Mode 执行，不支持 batch 或 Undo。
-
-| 参数 | 含义 |
-| --- | --- |
-| `structurePath` | 必填。JSON 的绝对路径或 Unity 工程相对路径。 |
-| `assetsPath` | 必填。单个目录字符串或非空目录字符串数组；递归查找 PNG/JPG，支持工程内外目录。 |
-| `prefabPath` | 必填。`Assets/` 下的 `.prefab` 路径，缺失的父目录会创建。 |
-| `fontMap` | 可选。JSON 的 `fontFamily` 字符串到字体文件路径的映射。 |
-| `defaultFontPath` | 可选。指定字体缺失时使用的 TTF/OTF 文件。 |
-| `overwrite` | 默认 `false`。覆盖已有目标时显式设为 `true`。 |
-
-返回 Prefab 路径、GUID、资源目录、元素/图片/文字数量、`stateObjects` 和警告。
-`stateObjects` 每项包含 JSON 元素路径、状态名、Prefab 中最终对象路径和初始
-`activeSelf`，可用于定位滚动视口、进度裁剪或嵌套状态中的实际分组。
-
-错误码包括 `UI_INVALID_STRUCTURE`、`UI_PREFAB_EXISTS`、
-`UI_EDIT_MODE_REQUIRED`、`UI_PREFAB_BUILD_FAILED`。
+默认保留已有 Prefab。重新生成到同一路径时，勾选 **Overwrite existing prefab** 后再次生成，Prefab 的 GUID 会保留。生成操作不支持 Undo。
 
 ### 多个切图目录
 
-原来的单目录字符串仍然有效，也可直接传目录数组：
+切图目录可以位于 Unity 工程内或工程外。手动输入时可以使用绝对路径或相对 Unity 工程根目录的路径。工具递归查找 PNG/JPG，并按实际文件路径去重。
+
+JSON 中只写文件名时，文件名必须在所有目录中唯一。遇到重名时，在 JSON 里写相对切图根目录的路径，例如 `buttons/confirm.png`。如果多个目录下都有同一个相对路径，请选择共同上级目录，并在 JSON 中使用更完整的路径。
+
+### 字体
+
+展开 **Fonts (optional)**。**Default font** 接受 TTF/OTF 文件，用于替换找不到的字体。需要为特定 `fontFamily` 指定字体时，在 **Font map (JSON)** 填入映射，例如：
 
 ```json
 {
-  "structurePath": "<repo>/test/output/ui_structure.json",
-  "assetsPath": ["Assets/UI/Common", "Assets/UI/Feature"],
-  "prefabPath": "Assets/Generated/View.prefab"
+  "C:/Windows/Fonts/georgiab.ttf": "Assets/Fonts/MyUI-Bold.ttf"
 }
 ```
-
-重复或相互包含的目录会按实际文件路径去重。素材只写文件名时，必须在全部目录
-中唯一；重名时写相对各根目录的完整路径，如 `buttons/confirm.png`。若两个根目录
-都有相同的 `buttons/confirm.png`，命令报歧义错误，不按目录顺序静默覆盖；请调整
-目录范围或使用共同上级目录加更完整的相对路径。空数组、非字符串项和不存在的
-目录会在创建输出前报错。字体查找也遍历所提供的目录；同名字体可用 `fontMap`
-指定确切文件。此数组能力属于 Unity 导出命令，Python 分析工作流仍使用其独立参数。
-
-### 字体映射与重新生成
-
-字体与 JSON 中的 `fontFamily` 不在同一路径时，可使用 `fontMap`。以下参数应与
-前面的三个必填参数一起使用，示例字体路径需要替换为项目中已有的 TTF/OTF 文件：
-
-```json
-{
-  "fontMap": {
-    "C:/Windows/Fonts/georgiab.ttf": "Assets/Fonts/MyUI-Bold.ttf"
-  },
-  "defaultFontPath": "Assets/Fonts/MyUI-Regular.ttf",
-  "overwrite": true
-}
-```
-
-`fontMap` 的键要对应 JSON 中的 `fontFamily`。需要覆盖已有目标时设置
-`overwrite: true`；每次生成后都检查返回的 `warnings`。
 
 ## 在场景中使用
 
@@ -180,7 +83,7 @@ states.Find("normal").gameObject.SetActive(false);
 states.Find("selected").gameObject.SetActive(true);
 ```
 
-示例路径需要替换为实际层级；也可使用命令返回的 `stateObjects.objectPath`。
+示例路径需要替换为实际层级；也可使用生成报告中的 `stateObjects.objectPath`。
 状态名中的路径分隔符会转义，冲突名称会唯一化。不会生成控制显隐、切换状态、
 更新进度或驱动业务的脚本，也不会为 Button 接入事件。
 
@@ -238,12 +141,11 @@ states.Find("selected").gameObject.SetActive(true);
 | 现象 | 处理 |
 | --- | --- |
 | Git 安装提示仓库根目录找不到 `package.json` | 使用带 `?path=Unity` 的完整 UPM 地址。 |
-| `AgentBridge.Editor` 程序集缺失或接口编译失败 | 先安装兼容的 UnityAgentBridge，确认 Console 编译通过，再发现命令。 |
-| `list_commands` 没有 `build_ui_prefab` | 检查是否安装了本包、Unity 是否完成编译、Bridge 是否启用，以及命令是否被禁用。 |
-| 返回 `UI_EDIT_MODE_REQUIRED` | 退出 Play Mode 后调用。 |
-| 返回 `UI_PREFAB_EXISTS` | 更换输出路径，或在需要覆盖时传 `overwrite: true`。 |
-| 返回 `UI_INVALID_STRUCTURE` | 根据错误信息检查路径、JSON 必填字段、素材重名和组件声明；素材重名时使用相对根目录的完整路径。 |
-| 文字字体不符 | 检查 `warnings`，提供 `fontMap` 或正确的 `defaultFontPath` 后重新生成。 |
+| 找不到生成菜单 | 确认安装了 Image to UI 包，并查看 Console 中的编译错误。 |
+| 提示需要 Edit Mode | 退出 Play Mode 后再点击 **Generate Prefab**。 |
+| 提示 Prefab 已存在 | 更换输出路径，或勾选 **Overwrite existing prefab**。 |
+| 找不到素材或素材名有歧义 | 检查切图目录和 JSON 引用，遇到重名时使用相对根目录的完整路径。 |
+| 文字字体不符 | 检查 `warnings`，在 **Fonts (optional)** 中指定对应字体后重新生成。 |
 | 看不到另一个状态 | 该分组默认关闭；按 `stateObjects.objectPath` 找到它，并检查状态分组及其 `Content` 的激活状态。 |
 | 按钮或滚动区不响应 | 检查场景的 EventSystem、输入模块，以及项目是否接好了按钮事件。 |
 

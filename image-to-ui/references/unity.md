@@ -2,23 +2,19 @@
 
 Use when the user asks for a Unity Prefab from an existing `ui_structure.json`
 or includes Prefab assembly in the reconstruction task. The optional repository
-`Unity/` package supplies the `build_ui_prefab` UnityAgentBridge command.
+`Unity/` package supplies the **Tools > Image to UI > Generate Prefab** editor window.
 
 The exporter is **Editor-only**. Generate native UGUI objects and ordinary
 project assets, with no custom runtime controller, embedded JSON interpreter,
 or exporter-specific resource registry.
 
-1. Locate the target Unity project and read its installed Bridge's `AGENT.md`.
-   Discover the command and parameter schema with live `list_commands`.
-2. If unavailable, check installation from
-   `https://github.com/XuToWei/Image-To-UI.git?path=Unity` through Unity Package
-   Manager. The suffix selects the directory containing `package.json`.
-   Installation details are in `Unity/README.md`; the Unity directory is
-   optional and is not part of a standalone copy of this analysis skill.
-3. Supply the structure, sliced-asset root(s), and an `Assets/` Prefab destination.
-   `assetsPath` accepts either the existing single directory string or a
-   non-empty array of directory strings, for example
-   `["Assets/UI/Common", "Assets/UI/Feature"]`. Overlapping roots deduplicate
+1. Install the editor tool in the target Unity project using Package Manager.
+   Choose `Unity/package.json` on disk or add `https://github.com/XuToWei/Image-To-UI.git?path=Unity`.
+2. In Edit Mode, open **Tools > Image to UI > Generate Prefab**. Supply the
+   reviewed structure JSON, sprite folders, and an `Assets/` destination ending in `.prefab`.
+   When handing off to a Unity user, give them these paths for the window.
+3. List sprite folders one per line, for example `Assets/UI/Common` and
+   `Assets/UI/Feature`. Overlapping roots deduplicate
    the same file. Basenames must be unique across all roots; use unique relative
    paths to disambiguate. If the same relative path exists under different roots,
    adjust the roots or use a common parent with longer paths; no root silently
@@ -29,8 +25,8 @@ or exporter-specific resource registry.
    the original texture, without copying pixels or changing its importer.
    External sources and necessary hue/slice variants use a stable generated
    folder with reusable content/parameter-keyed files. Resolve ambiguous
-   basenames and unavailable fonts using relative paths and `fontMap`.
-4. Read the result and warnings, including `stateObjects` with final hierarchy
+   basenames and unavailable fonts using relative paths and the optional **Font map (JSON)** field.
+4. Click **Generate Prefab**. Read the warnings and expand **Build report** for `stateObjects` with final hierarchy
    paths. Verify the saved Prefab and inspect it in Unity when visual checking
    is part of the task. Compare `stateObjects` against the source's complete
    per-control variant inventory, including inactive states. A zero state count

@@ -1,7 +1,7 @@
 {
   "name": "ImageToUI.Tests",
   "rootNamespace": "ImageToUI.Tests",
-  "references": ["ImageToUI.Editor", "AgentBridge.Editor", "Unity.ugui"],
+  "references": ["ImageToUI.Editor", "UnityEngine.UI"],
   "includePlatforms": ["Editor"],
   "overrideReferences": true,
   "precompiledReferences": ["Newtonsoft.Json.dll"],

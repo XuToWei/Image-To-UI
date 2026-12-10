@@ -1,23 +1,22 @@
 # Image to UI
 
-[English](README.md) · [完整运行流程](#完整运行流程) · [Unity 命令参考](Unity/README.md)
+[English](README.md) · [完整运行流程](#完整运行流程) · [Unity 编辑器工具](Unity/README.md)
 
-使用 Codex 将 UI 效果图和切图转换为经过复核的 `ui_structure.json`，再通过
-UnityAgentBridge 组装成 Unity UGUI Prefab。分析、校验与导入在同一项任务中连续完成。
+使用 Codex 将 UI 效果图和切图转换为经过复核的 `ui_structure.json`，再在 Unity 中打开
+**Tools > Image to UI > Generate Prefab**，生成原生 UGUI Prefab。
 
 生成的 Prefab 使用原生 UGUI 组件和素材。不同状态完整保存在显隐分组中，
 默认只激活当前状态；业务控制由开发者实现，没有自定义运行时脚本依赖。
 
 ## 完整运行流程
 
-从效果图开始，把下面整条任务交给 Codex：生成结构、校验复核，再通过
-UnityAgentBridge 组装 Prefab。开发者最后在 Unity 中检查效果并接入业务。
+Codex 负责编写并复核 UI 结构。开发者在 Unity 编辑器中生成 Prefab、检查效果并接入业务。
 
 ```mermaid
 flowchart LR
     A["效果图、切图、字体"] --> B["Codex：测量并编写 UI JSON"]
     B --> C["渲染、复核、finalize"]
-    C --> D["UnityAgentBridge：build_ui_prefab"]
+    C --> D["Unity 编辑器：Generate Prefab"]
     D --> E["UGUI Prefab 和素材"]
     E --> F["Unity 检查与业务接线"]
 ```
@@ -41,27 +40,19 @@ python -m pip install pillow numpy
 Windows 上也可使用 `py` 代替 `python`。
 
 确保 Unity 能调用 Git。在目标工程的 Package Manager 中选择
-**Add package from git URL**，依次添加：
-
-1. `https://github.com/XuToWei/UnityAgentBridge.git?path=Unity`
-2. `https://github.com/XuToWei/Image-To-UI.git?path=Unity`
-
-两个包的 `package.json` 都位于仓库的 `Unity/` 子目录，因此 UPM 地址需要
-`?path=Unity`。已安装 Bridge 时只添加第二个包。也可将下面两项合并到工程的
-`Packages/manifest.json`，保留其他依赖：
+**Add package from git URL**，添加 `https://github.com/XuToWei/Image-To-UI.git?path=Unity`。
+使用本地仓库时，选择 **Add package from disk** 并打开 `Unity/package.json` 即可。
+也可以在工程的 `Packages/manifest.json` 中加入下面这一项。
 
 ```json
 {
   "dependencies": {
-    "me.xw.unityagentbridge": "https://github.com/XuToWei/UnityAgentBridge.git?path=Unity",
     "me.xw.imagetoui": "https://github.com/XuToWei/Image-To-UI.git?path=Unity"
   }
 }
 ```
 
-等待编译结束且 Console 无编译错误。保持 Unity 在 Edit Mode，打开
-**Window > Agent Bridge**，启用宿主，确认 `Prefab` 分组中的
-`build_ui_prefab` 未被禁用。保持目标工程打开。
+编译完成后，从 **Tools > Image to UI > Generate Prefab** 打开生成窗口。
 
 ### 2. 确定本次输入和输出
 
@@ -78,20 +69,19 @@ Windows 上也可使用 `py` 代替 `python`。
 | Prefab 输出 | 该 Unity 工程中的 `Assets/Generated/EmberfallMainUI.prefab` |
 
 每个新设计使用独立的新输出目录。仓库的 `test/output` 是已有案例，当前流程统一使用
-`test/output-local`，后面的 Unity 命令也读取这里的新 JSON。
+`test/output-local`，随后在 Unity 窗口中选择这里的新 JSON。
 
 如有目标字体、其他状态的效果图、滚动范围或适配要求，一并提供。
 单张图不能确定的行为应注明推断依据，缺少的素材与字体应记录为近似项。
 效果图使用原始分辨率的 PNG/JPG；切图保留相对目录，可附 Unity `.png.meta`
 边框数据，供 Unity 使用的字体优先提供 TTF/OTF。
 
-### 3. 将完整任务交给 Codex
+### 3. 将分析任务交给 Codex
 
-安装好包后，复制下面的任务描述，填写 Unity 工程路径即可开始。
-Codex 会连续执行后面的分析、校验和导入步骤，命令示例用于了解或排查过程。
+使用下面的任务描述，准备编辑器工具所需的输入。
 
 ```text
-使用本仓库的 image-to-ui/SKILL.md，完成从效果图到 Unity Prefab 的完整流程。
+使用本仓库的 image-to-ui/SKILL.md，为 Unity 准备 UI 结构。
 
 效果图：test/source/design/emberfall-ui-mockup.png
 切图根目录：test/source/sprites
@@ -99,24 +89,13 @@ Codex 会连续执行后面的分析、校验和导入步骤，命令示例用�
 目标 Unity 工程：<填写 Unity 工程绝对路径>
 Prefab 输出：Assets/Generated/EmberfallMainUI.prefab
 
-先读取目标工程中已安装 UnityAgentBridge 的 AGENT.md，通过 list_commands
-确认 build_ui_prefab 可用。
-
 按 skill 执行 prepare，测量效果图，编写 ui_structure.json。
 处理层级、原生锚点/适配约束、状态变体、进度条和滚动区域。
 反复 check 并查看重建对比图；必要时使用 measure、target 和组件 preview。
 完成逐元素审查和适用的组件场景复核，执行 finalize，
 确认本次 completion_report.json 的 complete 为 true。
 
-接着通过 UnityAgentBridge 调用 build_ui_prefab，
-structurePath 必须指向本次输出目录的 ui_structure.json，
-assetsPath 使用上述切图根目录。
-只组装原生 UGUI 组件和资源，将所有已声明状态拼成显隐分组，
-默认激活当前状态，其余隐藏；业务控制由开发者实现，不添加自定义 Runtime 脚本。
-如目标已存在，保留现有文件并报告路径冲突，除非我已明确要求覆盖。
-
-在 Unity 中确认生成的 Prefab 可加载，检查资源引用和状态分组。
-最后报告 JSON、对比图、Prefab 和资源目录路径，以及所有警告、近似项与检查结果。
+给出 Generate Prefab 窗口需要的 JSON 和切图目录路径，并列出对比图、警告和近似项。
 ```
 
 ### 4. Codex 测量效果图并生成 JSON
@@ -158,43 +137,26 @@ python -B image-to-ui/scripts/workflow.py finalize --output test/output-local
 `completion_report.json` 中的 `"complete": true` 表示原图分析阶段完成。
 接下来继续生成 Unity Prefab。该标记不代表已经生成或检查了 Unity 资产。
 
-### 6. Codex 通过 Bridge 生成 Prefab
+### 6. 在 Unity 编辑器中生成 Prefab
 
-Codex 按已发现的 Bridge schema 调用 `build_ui_prefab`。这里接收的 JSON
-正是上一步生成并复核的文件。`<repo>` 在调用前由 Codex 替换为仓库的绝对路径：
-
-```json
-{
-  "command": "build_ui_prefab",
-  "params": {
-    "structurePath": "<repo>/test/output-local/ui_structure.json",
-    "assetsPath": "<repo>/test/source/sprites",
-    "prefabPath": "Assets/Generated/EmberfallMainUI.prefab"
-  }
-}
-```
-
-这是 command/params 部分；版本、全新 id、请求发布和响应 ack 由 Codex 按
-Bridge 的 `AGENT.md` 处理。需要覆盖已有目标时显式传 `overwrite: true`；
-字体路径不同可使用 `fontMap`，详见 [Unity 参数参考](Unity/README.md#生成-prefab)。
-
-`assetsPath` 同时兼容单目录字符串和目录字符串数组，例如
-`["Assets/UI/Common", "Assets/UI/Feature"]`。重叠目录会去重，同名或相对路径
-歧义会明确报错，不会静默选择第一个目录。
+1. 在 Edit Mode 打开 **Tools > Image to UI > Generate Prefab**。
+2. 在 **Structure JSON** 选择本次的 `test/output-local/ui_structure.json`。试用仓库示例可直接选择 `test/output/ui_structure.json`。
+3. 在 **Sprite folders** 添加仓库中的 `test/source/sprites`。多个切图目录每行填写一个。
+4. 将 **Output prefab** 设为 `Assets/Generated/EmberfallMainUI.prefab`，点击 **Generate Prefab**。
+   需要替换已有 Prefab 时，勾选 **Overwrite existing prefab**。更多选项见[编辑器工具说明](Unity/README.md#生成-prefab)。
 
 Unity 在编辑器中创建原生 UGUI 层级，优先引用工程内已有 Sprite 和字体，
 仅将外部导入与必要派生资源放入可复用的固定资源目录，
 保存 Prefab。各状态生成 `States/<状态>/Content` 分支，当前状态激活，其余关闭。
 生成物不附加自定义运行时脚本。
 
-Codex 读取返回的 `prefabPath`、`guid`、`resourceFolder`、
-`stateObjects` 和 `warnings`，确认资产可加载并报告需要处理的问题。
+生成成功后，工具会在 Project 窗口选中新 Prefab 并显示导入警告。展开 **Build report** 可查看 GUID、资源目录和状态分组路径。
 
 ### 7. 在 Unity 中检查和使用
 
 在 Project 窗口打开生成的 Prefab，检查原始设计尺寸与目标 Game View 尺寸下的
 布局、文字、图片和裁剪。Unity 文字度量可能与 Python 预览不同；若需要修正，
-让 Codex 更新 JSON，重新完成 `check → review → finalize → build_ui_prefab`。
+让 Codex 更新 JSON，重新完成 `check → review → finalize`，再点击 **Generate Prefab**。
 
 将 Prefab 拖入场景即可使用，它自带 Canvas、CanvasScaler 和 GraphicRaycaster，
 通常作为场景根对象。保留返回的资源目录，Prefab 会引用其中的素材。
@@ -227,8 +189,8 @@ Codex 读取返回的 `prefabPath`、`guid`、`resourceFolder`、
 | `measurements/` | 可选的局部放大图、像素标尺与裁剪/缩放坐标映射。 |
 | `assets/` 与 `design_grid.*` | 资源清单、联系表和网格测量数据。 |
 | Unity 工程中的目标 `.prefab` | 最终生成的可编辑 UGUI Prefab。 |
-| Bridge 返回的 `resourceFolder` / `resourceUsage` | 可选的派生资源目录（全部直接引用时为 null），以及引用、复制和复用数量。 |
-| Bridge 返回的 `stateObjects` / `warnings` | 实际状态分组路径、初始显隐和导入警告。 |
+| 生成报告中的 `resourceFolder` / `resourceUsage` | 可选的派生资源目录（全部直接引用时为 null），以及引用、复制和复用数量。 |
+| 生成报告中的 `stateObjects` / `warnings` | 实际状态分组路径、初始显隐和导入警告。 |
 
 仓库中的 `test/output` 只保留精简示例：结构 JSON、对比图、重建图、状态／尺寸
 总览和 `component_review.md`。网格、素材清单、trace、逐场景预览及本机工作流

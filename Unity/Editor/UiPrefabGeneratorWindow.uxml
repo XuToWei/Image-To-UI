@@ -1,0 +1,30 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="UiPrefabGeneratorWindow.uss" />
+    <ui:ScrollView class="form">
+        <ui:VisualElement class="path-row">
+            <ui:TextField name="structurePath" label="Structure JSON" view-data-key="structurePath" />
+            <ui:Button name="browseStructure" text="Browse…" />
+        </ui:VisualElement>
+        <ui:VisualElement class="path-row">
+            <ui:TextField name="assetsPath" label="Sprite folders (one per line)" multiline="true" view-data-key="assetsPath" />
+            <ui:Button name="addFolder" text="Add folder…" />
+        </ui:VisualElement>
+        <ui:VisualElement class="path-row">
+            <ui:TextField name="prefabPath" label="Output prefab" value="Assets/Generated/View.prefab" view-data-key="prefabPath" />
+            <ui:Button name="browseOutput" text="Browse…" />
+        </ui:VisualElement>
+        <ui:Foldout text="Fonts (optional)" value="false">
+            <ui:VisualElement class="path-row">
+                <ui:TextField name="defaultFontPath" label="Default font" view-data-key="defaultFontPath" />
+                <ui:Button name="browseFont" text="Browse…" />
+            </ui:VisualElement>
+            <ui:TextField name="fontMap" label="Font map (JSON)" multiline="true" view-data-key="fontMap" tooltip="Map fontFamily names to TTF/OTF paths." />
+        </ui:Foldout>
+        <ui:Toggle name="overwrite" label="Overwrite existing prefab" />
+        <ui:Button name="generate" text="Generate Prefab" />
+        <ui:HelpBox name="status" class="hidden" />
+        <ui:Foldout name="details" text="Build report" value="false" class="hidden">
+            <ui:TextField name="report" multiline="true" readonly="true" />
+        </ui:Foldout>
+    </ui:ScrollView>
+</ui:UXML>

@@ -302,7 +302,7 @@ sets workflow status to `completed`.
 ## Deliver
 
 When a Unity Prefab is requested, read [references/unity.md](references/unity.md)
-for the optional UnityAgentBridge exporter and target-engine verification.
+for the optional Unity editor tool and target-engine verification.
 
 Keep `ui_structure.json`, `comparison.png`, `reconstruction.png`, render/audit
 reports, review-risk report/evidence, `alignment_review.md`,

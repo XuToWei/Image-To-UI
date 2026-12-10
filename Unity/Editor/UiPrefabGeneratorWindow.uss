@@ -1,0 +1,17 @@
+.form {
+    flex-grow: 1;
+    padding: 8px;
+}
+.path-row {
+    flex-direction: row;
+    align-items: flex-start;
+    margin-bottom: 4px;
+}
+.path-row > TextField {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+}
+.hidden {
+    display: none;
+}
